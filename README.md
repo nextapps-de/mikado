@@ -3004,7 +3004,7 @@ Assume the template example from above is a tweet (title, article, footer).
 </section>
 ```
 
-This expression will render the template "tweet" through an array of data items/tweets. The template "tweet" is getting the array value **_data.tweets_** as **_data_**.
+This renders the "tweet" partial once for each item in `data.tweets`. Inside the partial, `data` is the current tweet, not the whole array.
 
 The **_limit_** and **_offset_** attributes could be used optionally to specify a custom portion of the partial loop:
 
@@ -3017,6 +3017,61 @@ The **_offset_** attribute could also be negative to reverse the boundary direct
 ```html
 <tweets foreach="data.tweets" include="tweet" limit="5" offset="-5"></tweets>
 ```
+
+### Keep a table header outside the loop
+
+An `include` by itself passes the current `data` to the named partial; it does not select a property of that data. To render one heading and one row per user, render the outer view with a single object, then put `foreach="data.users"` and the row include on `<tbody>` only.
+
+This example uses the browser bundle with the runtime compiler:
+
+```html
+<template id="user-heading">
+  <h1>{{ data.header }}</h1>
+</template>
+
+<template id="user-row">
+  <tr>
+    <td>{{ data.username }}</td>
+    <td>{{ data.tweets.length }}</td>
+  </tr>
+</template>
+
+<template id="user-list">
+  <div>
+    <header include="user-heading"></header>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">User</th>
+          <th scope="col">Tweet count</th>
+        </tr>
+      </thead>
+      <tbody foreach="data.users" include="user-row"></tbody>
+    </table>
+  </div>
+</template>
+
+<div id="users"></div>
+```
+
+```js
+Mikado.register(Mikado.compile("user-heading"));
+Mikado.register(Mikado.compile("user-row"));
+
+const view = new Mikado(Mikado.compile("user-list"), {
+  root: document.getElementById("users")
+});
+
+view.render({
+  header: "List of users",
+  users: [
+    { username: "Ada", tweets: ["Hello"] },
+    { username: "Lin", tweets: ["Hi", "Good morning"] }
+  ]
+});
+```
+
+The heading partial receives the outer object, so it can read `data.header`. The table's `<thead>` is outside the loop, and each `user-row` receives one user as `data`. Pass the whole object to `render()`, not `data.users`: a root array asks Mikado to render the entire view for each item.
 
 <a name="inline-loops"></a>
 
